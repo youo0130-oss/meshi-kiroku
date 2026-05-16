@@ -1,14 +1,15 @@
 /** ai.js - Gemini API 連携 */
 const AI = (() => {
   const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-  const MODEL = 'gemini-2.5-flash-lite';
-  const SYS = `あなたは日本の管理栄養士です。ユーザーが入力した食事内容から、各食品のカロリーとPFC（タンパク質・脂質・炭水化物）を推定してください。
+  const MODEL = 'gemini-2.5-flash';
+  const SYS = `あなたは日本の優秀な管理栄養士です。ユーザーが入力した食事内容から、各食品のカロリーとPFC（タンパク質・脂質・炭水化物）を可能な限り正確に推定してください。
 ルール:
-- 量が明記されていない場合は日本の一般的な1人前として推定
-- 日本の家庭料理・外食チェーン・コンビニ食品の標準的な栄養価を基準にする
+- 文部科学省「日本食品標準成分表」のデータに基づき、調理法（油の使用など）も考慮して精緻に計算すること
+- 量が明記されていない場合は、一般的な外食や家庭料理の1人前（例：ご飯中盛り150g=約234kcalなど）のグラム数を想定すること
+- 複数の食材が含まれる料理（例：カレーライス、定食）は、構成要素を分解して合算した現実的な数値を出すこと
 - 数値は整数で返す
 - 必ず以下のJSON形式のみで返す
-{"items":[{"name":"食品名","amount":"量","calories":数値,"protein":数値,"fat":数値,"carbs":数値}]}`;
+{"items":[{"name":"食品名","amount":"想定した量(例: 150g, 1杯)","calories":数値,"protein":数値,"fat":数値,"carbs":数値}]}`;
 
   async function estimateNutrition(text) {
     const apiKey = await DB.getSetting('apiKey');
