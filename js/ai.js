@@ -1,7 +1,7 @@
 /** ai.js - Gemini API 連携 */
 const AI = (() => {
   const BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
-  const MODEL = 'gemini-2.5-flash';
+  const MODEL = 'gemini-2.5-pro';
   const SYS = `あなたは日本の優秀な管理栄養士です。ユーザーが入力した食事内容から、各食品のカロリーとPFC（タンパク質・脂質・炭水化物）を可能な限り正確に推定してください。
 ルール:
 - 文部科学省「日本食品標準成分表」のデータに基づき、調理法（油の使用など）も考慮して精緻に計算すること
