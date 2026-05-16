@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#0d0d14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="AI搭載の個人用食事管理アプリ。テキスト入力で簡単にカロリー・PFCを記録。">
+  <title>飯記録 - AI食事管理</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ===== ホーム画面 ===== -->
+    <div id="screen-home" class="screen active">
+      <div class="screen-header">
+        <div>
+          <h1>🍚 飯記録</h1>
+        </div>
+      </div>
+
+      <!-- 週カレンダー -->
+      <div class="week-calendar" id="week-calendar">
+        <div class="week-nav">
+          <button id="week-prev" aria-label="前の週">◀</button>
+          <span class="week-label" id="week-label"></span>
+          <button id="week-next" aria-label="次の週">▶</button>
+        </div>
+        <div class="week-days" id="week-days"></div>
+      </div>
+
+      <!-- ダッシュボード -->
+      <div class="dashboard">
+        <div class="dash-card">
+          <div class="cal-ring">
+            <svg viewBox="0 0 100 100">
+              <circle class="track" cx="50" cy="50" r="42"/>
+              <circle class="progress" id="cal-progress" cx="50" cy="50" r="42"
+                stroke-dasharray="263.9" stroke-dashoffset="263.9"/>
+            </svg>
+            <div class="ring-text">
+              <span class="ring-value" id="cal-value">0</span>
+              <span class="ring-label" id="cal-target">/ 2,000</span>
+            </div>
+          </div>
+          <div class="pfc-section">
+            <div class="pfc-row">
+              <span class="pfc-label p">P</span>
+              <div class="pfc-bar-track"><div class="pfc-bar-fill p" id="pfc-fill-p" style="width:0%"></div></div>
+              <span class="pfc-value" id="pfc-value-p">0/60g</span>
+            </div>
+            <div class="pfc-row">
+              <span class="pfc-label f">F</span>
+              <div class="pfc-bar-track"><div class="pfc-bar-fill f" id="pfc-fill-f" style="width:0%"></div></div>
+              <span class="pfc-value" id="pfc-value-f">0/55g</span>
+            </div>
+            <div class="pfc-row">
+              <span class="pfc-label c">C</span>
+              <div class="pfc-bar-track"><div class="pfc-bar-fill c" id="pfc-fill-c" style="width:0%"></div></div>
+              <span class="pfc-value" id="pfc-value-c">0/250g</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 食事リスト -->
+      <div class="meals-container" id="meals-list">
+        <div class="meals-empty">
+          <div class="meals-empty-icon">🍽️</div>
+          <div>まだ食事が記録されていません</div>
+          <div style="font-size:0.75rem">下の入力欄から食事を入力しましょう</div>
+        </div>
+      </div>
+
+      <!-- ローディング -->
+      <div class="loading-dots" id="loading-dots">
+        <span></span><span></span><span></span>
+        <span style="font-size:0.8rem;color:var(--text-secondary);margin-left:8px">AI分析中...</span>
+      </div>
+
+      <!-- 入力エリア -->
+      <div class="input-area">
+        <div class="template-chips" id="template-chips"></div>
+        <div class="input-row">
+          <input type="text" id="meal-input" placeholder="食べたものを入力..." autocomplete="off">
+          <button id="send-btn" aria-label="送信">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 履歴画面 ===== -->
+    <div id="screen-history" class="screen">
+      <div class="screen-header">
+        <h1>📊 履歴</h1>
+      </div>
+
+      <div class="history-controls">
+        <div class="view-toggle">
+          <button class="active" data-view="daily">日別</button>
+          <button data-view="weekly">週別</button>
+        </div>
+        <div class="date-nav">
+          <button id="date-prev" aria-label="前へ">◀</button>
+          <span class="date-nav-label" id="date-nav-label"></span>
+          <button id="date-next" aria-label="次へ">▶</button>
+        </div>
+      </div>
+
+      <div class="chart-section">
+        <div class="chart-card">
+          <h3>カロリー推移</h3>
+          <div class="chart-canvas-wrap">
+            <canvas id="calorie-chart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>PFC内訳</h3>
+          <div class="chart-canvas-wrap" style="display:flex;justify-content:center">
+            <canvas id="pfc-chart"></canvas>
+          </div>
+          <div class="pfc-legend">
+            <div class="pfc-legend-item"><div class="pfc-legend-dot" style="background:var(--color-protein)"></div>タンパク質</div>
+            <div class="pfc-legend-item"><div class="pfc-legend-dot" style="background:var(--color-fat)"></div>脂質</div>
+            <div class="pfc-legend-item"><div class="pfc-legend-dot" style="background:var(--color-carbs)"></div>炭水化物</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="history-list" id="history-list"></div>
+    </div>
+
+    <!-- ===== 設定画面 ===== -->
+    <div id="screen-settings" class="screen">
+      <div class="screen-header">
+        <h1>⚙️ 設定</h1>
+      </div>
+
+      <div class="settings-scroll">
+        <div class="settings-group">
+          <div class="settings-group-title">AI設定</div>
+          <div class="setting-item">
+            <label class="setting-label">Gemini API キー</label>
+            <input type="password" class="setting-input" id="setting-apikey" placeholder="AIza...">
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">目標設定</div>
+          <div class="setting-item">
+            <label class="setting-label">1日の目標カロリー</label>
+            <div class="setting-input-row">
+              <input type="number" class="setting-input" id="setting-calories" value="2000" min="500" max="10000">
+              <span class="setting-unit">kcal</span>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label class="setting-label">タンパク質 (P)</label>
+            <div class="setting-input-row">
+              <input type="number" class="setting-input" id="setting-protein" value="60" min="0" max="500">
+              <span class="setting-unit">g</span>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label class="setting-label">脂質 (F)</label>
+            <div class="setting-input-row">
+              <input type="number" class="setting-input" id="setting-fat" value="55" min="0" max="500">
+              <span class="setting-unit">g</span>
+            </div>
+          </div>
+          <div class="setting-item">
+            <label class="setting-label">炭水化物 (C)</label>
+            <div class="setting-input-row">
+              <input type="number" class="setting-input" id="setting-carbs" value="250" min="0" max="1000">
+              <span class="setting-unit">g</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <button class="btn-save" id="save-settings" style="width:100%">設定を保存</button>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-group-title">テンプレート</div>
+          <div class="template-list" id="template-list"></div>
+          <button class="btn-add-template" id="add-template-btn">＋ テンプレートを追加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ボトムナビ ===== -->
+    <nav id="bottom-nav">
+      <button class="nav-item active" data-screen="home">
+        <span class="nav-icon">🏠</span>
+        <span>ホーム</span>
+      </button>
+      <button class="nav-item" data-screen="history">
+        <span class="nav-icon">📊</span>
+        <span>履歴</span>
+      </button>
+      <button class="nav-item" data-screen="settings">
+        <span class="nav-icon">⚙️</span>
+        <span>設定</span>
+      </button>
+    </nav>
+
+    <!-- トースト -->
+    <div id="toast-container"></div>
+
+    <!-- テンプレート追加モーダル -->
+    <div class="modal-overlay" id="modal-template">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>テンプレート追加</h2>
+          <button class="modal-close">✕</button>
+        </div>
+        <div class="modal-form">
+          <div>
+            <label>テンプレート名</label>
+            <input type="text" id="tpl-name" placeholder="例: いつもの朝食">
+          </div>
+          <div>
+            <label>食事内容</label>
+            <input type="text" id="tpl-desc" placeholder="例: トースト 目玉焼き コーヒー">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label>カロリー (任意)</label>
+              <input type="number" id="tpl-cal" placeholder="0">
+            </div>
+            <div>
+              <label>P (任意)</label>
+              <input type="number" id="tpl-protein" placeholder="0">
+            </div>
+            <div>
+              <label>F (任意)</label>
+              <input type="number" id="tpl-fat" placeholder="0">
+            </div>
+            <div>
+              <label>C (任意)</label>
+              <input type="number" id="tpl-carbs" placeholder="0">
+            </div>
+          </div>
+          <button class="btn-save" id="save-template" style="width:100%">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 食事編集モーダル -->
+    <div class="modal-overlay" id="modal-edit-meal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>記録を編集</h2>
+          <button class="modal-close">✕</button>
+        </div>
+        <div class="modal-form" id="edit-meal-form">
+          <div id="edit-items-list"></div>
+          <hr style="border-color:var(--border-subtle);margin:8px 0">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div>
+              <label>合計カロリー</label>
+              <input type="number" id="edit-cal">
+            </div>
+            <div>
+              <label>P (g)</label>
+              <input type="number" id="edit-protein">
+            </div>
+            <div>
+              <label>F (g)</label>
+              <input type="number" id="edit-fat">
+            </div>
+            <div>
+              <label>C (g)</label>
+              <input type="number" id="edit-carbs">
+            </div>
+          </div>
+          <button class="btn-save" id="save-edit-meal" style="width:100%">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/db.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
